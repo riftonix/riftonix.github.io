@@ -59,9 +59,9 @@ RiftOniX Helm charts.
 
 {{% /blocks/feature %}}
 
-{{% blocks/feature icon="fa-database" title="kafgres" url="https://github.com/riftonix/kafgres" %}}
+{{% blocks/feature icon="fa-database" title="helmorph" url="https://github.com/riftonix/helmorph" %}}
 
-Microservice for troubleshooting tasks.
+Converts plain Kubernetes manifests into universal Helm values.
 
 {{% /blocks/feature %}}
 
