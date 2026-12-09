@@ -1492,6 +1492,12 @@
         "workflows/review-code.md",
         "workflows/threat-model.md"
       ]
+    },
+    {
+      "name": "run-workflow",
+      "description": "Write and run Antigravity dynamic workflows with the run_workflow tool. Use when the tool is available and the task calls for an explicit workflow with parallel or staged agent work. Requires Antigravity's workflow runtime.",
+      "path": ".well-known/skills/run-workflow/SKILL.md",
+      "files": ["SKILL.md"]
     }
   ]
 }
