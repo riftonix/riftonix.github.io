@@ -77,13 +77,13 @@ Each annotation can define several steps. A step has a name (`name`), an image (
 For TTL-based namespace cleanup, install the Helm chart from the root of the [riftonix/kelm](https://github.com/riftonix/kelm) repository:
 
 ```sh
-helm install kelm ./helm
+helm install kelm ./deploy/helm
 ```
 
 Hooks are disabled by default. If an environment has hook annotations and hooks are disabled, Kelm won't delete it when its TTL expires. To try the Zarf example, first create a dedicated `zarf-cleanup` ServiceAccount in the `kelm` namespace and grant it the permissions the cleanup commands need. Then enable hooks when installing the chart:
 
 ```sh
-helm install kelm ./helm \
+helm install kelm ./deploy/helm \
   --namespace kelm \
   --set hooks.enabled=true \
   --set hooks.serviceAccountName=zarf-cleanup
