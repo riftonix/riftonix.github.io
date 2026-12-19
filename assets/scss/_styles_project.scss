@@ -21,3 +21,48 @@
   line-height: 1.15;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
 }
+
+.td-default main > .projects-catalog {
+  padding-bottom: 3rem;
+
+  @include media-breakpoint-down(md) {
+    padding-top: 2rem;
+  }
+}
+
+.projects-catalog__content {
+  max-width: 68ch;
+  margin-inline: auto;
+  font-family: system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+
+  h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  h1 + p {
+    font-size: 1.125rem;
+    color: var(--bs-secondary-color);
+  }
+
+  h2 {
+    margin: 1.75rem 0 0.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bs-border-color);
+    font-size: 1.25rem;
+    font-weight: 650;
+
+    a {
+      color: var(--bs-emphasis-color);
+      text-underline-offset: 0.2em;
+
+      &:hover {
+        color: var(--bs-link-hover-color);
+      }
+    }
+  }
+}
