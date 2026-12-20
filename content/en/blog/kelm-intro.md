@@ -43,13 +43,15 @@ metadata:
     kelm.riftonix.io/updateTimestamp: "2026-12-01T09:15:00Z"
 ```
 
-The database namespace needs the same set of labels and annotations. The environment as a whole has a single deletion deadline. Kelm takes the largest `kelm.riftonix.io/ttl.removal` value in the group and adds it to the latest timestamp across all namespace creation timestamps and `kelm.riftonix.io/updateTimestamp` values. That way, a namespace with a shorter TTL won't trigger early deletion of the environment. When CI deploys a new build, it can extend the lifetime of the whole group by writing the current time to `updateTimestamp` on one namespace.
+Set both labels and all four annotations on the database namespace too. The environment name must match, but the annotation values can differ. Kelm skips a namespace with missing or invalid required metadata, while valid members of the same group can still expire. Keep `ttl.replenishRatio` and `ttl.notificationFactors` in the manifest: Kelm requires them, but the deletion deadline doesn't depend on them, and notification delivery isn't implemented.
 
-Kelm uses the Kubernetes watch API to react to namespace changes and recalculate the deadline for the affected environment. It also periodically reconciles against the current cluster state, so it can recover the deadline if it misses an event.
+The environment has a single deletion deadline. Kelm takes the largest `kelm.riftonix.io/ttl.removal` value in the group and adds it to the latest timestamp across all namespace creation timestamps and `kelm.riftonix.io/updateTimestamp` values. That way, a namespace with a shorter TTL won't trigger early deletion of the environment. Use the actual deployment time in RFC 3339 format in place of the example timestamp. When CI deploys a new build, it can extend the lifetime of the whole group by writing the current time to `updateTimestamp` on one namespace.
+
+Kelm uses the Kubernetes watch API to react to namespace changes and recalculate the deadline for the affected environment. It also periodically reconciles against the current cluster state, so it can recover the deadline if it misses an event. Once the deadline passes, Kelm deletes the group's namespaces one at a time. If a namespace doesn't disappear within the initial wait, Kelm tries clearing the namespace's finalizers and checks again. This can leave resources behind if Kubernetes couldn't finish cleaning them up. If deletion still fails, Kelm schedules a retry.
 
 ## Configure Custom Cleanup
 
-Some resources may outlive their environment's namespaces. Kelm provides hooks for those cases: at deploy time, CI can store cleanup commands in namespace annotations.
+Some resources may outlive their environment's namespaces. Kelm provides experimental [removal hooks](https://github.com/riftonix/kelm/blob/master/docs/explanation/removal-hooks.md) for those cases: at deploy time, CI can store cleanup commands in namespace annotations.
 
 Take [Zarf](https://docs.zarf.dev/) as an example. It bundles manifests, charts, and images into packages you can deploy to Kubernetes without internet access. Zarf has its own commands for installing and removing packages and cleaning up its registry. If CI installed a Zarf package, it could record two cleanup steps in the annotations of one namespace in the environment:
 
@@ -68,31 +70,41 @@ metadata:
         args: ["tools", "registry", "prune", "--confirm"]
 ```
 
-When the TTL expires, Kelm runs `zarf-remove` from `hooks.pre` as a separate Kubernetes Job while the environment's resources are still available. It then starts deleting the namespaces. Once all the namespaces are gone, Kelm runs `zarf-prune` from `hooks.post`. The command removes images that no Zarf package uses, so it affects the entire registry. Use this step if registry cleanup can run alongside other deployments and removals.
+When the TTL expires, Kelm runs `zarf-remove` from `hooks.pre` as a Kubernetes Job in the `kelm` namespace before it starts deleting the preview namespaces. Use the Zarf image version and package name that match your deployment. If you deployed the package with Zarf's `--namespace` override, pass the same override to `package remove`.
 
-Each annotation can define several steps. A step has a name (`name`), an image (`image`), and a command (`command`). Arguments (`args`) are optional. Kelm runs the steps in order and passes commands through without variable substitution. This lets CI record the exact package name and image version to use during cleanup. Hooks defined on one namespace apply to the entire environment. If several namespaces define hooks for the same phase, their step lists must match.
+Once all target namespaces are gone, Kelm can run the optional `zarf-prune` Job from `hooks.post`. It removes images that deployed Zarf packages don't reference across the registry. Use it only where registry-wide pruning is appropriate and safe alongside other deployments and removals.
+
+Each annotation can define several steps. A step has a name (`name`), an image (`image`), and a command (`command`). Arguments (`args`) are optional. Kelm runs the steps in order and passes commands through without variable substitution. A hook phase declared on one namespace applies to the entire environment. If several namespaces declare the same phase, their step lists must match; malformed or conflicting declarations block the group's cleanup.
+
+Hooks are best effort. A failed or unconfirmed Job skips the remaining steps in that phase. Namespace deletion still proceeds if a pre-removal step fails, and a deletion retry can run the pre-removal steps again. Use commands that can safely run more than once. A controller restart or a resync after partial deletion can lose pending post-removal work, so keep a separate way to recover any required external cleanup.
 
 ## Try Kelm
 
-For TTL-based namespace cleanup, install the Helm chart from the root of the [riftonix/kelm](https://github.com/riftonix/kelm) repository:
+For TTL-based namespace cleanup, install the latest stable [Kelm](https://github.com/riftonix/kelm/releases/latest) release from the published OCI Helm chart:
 
 ```sh
-helm install kelm ./deploy/helm
+helm install kelm oci://ghcr.io/riftonix/charts/kelm \
+  --namespace kelm --create-namespace
 ```
 
-Hooks are disabled by default. If an environment has hook annotations and hooks are disabled, Kelm won't delete it when its TTL expires. To try the Zarf example, first create a dedicated `zarf-cleanup` ServiceAccount in the `kelm` namespace and grant it the permissions the cleanup commands need. Then enable hooks when installing the chart:
+Hooks are disabled by default. If an environment has hook annotations and hooks are disabled, Kelm won't schedule its deletion. To try the Zarf example, first create a dedicated `zarf-cleanup` ServiceAccount in the `kelm` namespace and grant it the permissions the cleanup commands need. Then enable hooks on the Helm release:
 
 ```sh
-helm install kelm ./deploy/helm \
+helm upgrade --install kelm oci://ghcr.io/riftonix/charts/kelm \
   --namespace kelm \
-  --set hooks.enabled=true \
-  --set hooks.serviceAccountName=zarf-cleanup
+  --set generic.hooksRbac.enabled=true \
+  --set-string deployments.controller.containers.kelm.env.HOOKS_ENABLED=true \
+  --set-string deployments.controller.containers.kelm.env.HOOKS_SERVICE_ACCOUNT_NAME=zarf-cleanup
 ```
 
-The chart grants the controller `create` and `get` permissions for Jobs in `kelm`. The cleanup commands run with the dedicated ServiceAccount's permissions. Because hook annotations specify which image and command to run, use RBAC and admission policies to restrict the creation of managed namespaces and the ability to write hook annotations to trusted deployment accounts. See the [Helm chart reference](https://github.com/riftonix/kelm/blob/master/docs/reference/helm-values.md) for Job retry and deadline settings.
+With `generic.hooksRbac.enabled=true`, the chart grants the controller `create` and `get` permissions for Jobs in `kelm`. The cleanup commands run with the dedicated ServiceAccount's permissions. Because hook annotations specify which image and command to run, use RBAC and admission policies to restrict the creation of managed namespaces and the ability to write hook annotations to trusted deployment accounts. See the [Helm chart reference](https://github.com/riftonix/kelm/blob/master/docs/reference/helm-values.md) for Job retry and deadline settings. If you're upgrading from 0.2.x, check the [migration guide](https://github.com/riftonix/kelm/blob/master/docs/how-to/deploy-with-helm.md#migrate-from-02x-to-030): chart values and resource names changed in 0.3.0.
+
+## See Why an Environment Is Blocked
+
+The chart configures `/healthz` and `/readyz` probes and exposes Prometheus metrics. The `kelm_blocked_environment_info` metric identifies the affected environment, namespace, and reason. The bundled Grafana dashboard puts blocked environments and invalid namespaces at the top of its Live Environments table, so you can spot cases such as missing TTL annotations or hooks that haven't been enabled. See the [metrics and dashboard guide](https://github.com/riftonix/kelm/blob/master/docs/reference/metrics.md) to set up scraping and import the dashboard.
 
 ## Conclusion
 
-With Kelm, your team can deploy an isolated environment for each feature without maintaining a separate pipeline to clean up unused environments. CI defines which namespaces belong to the environment and how long it should live. The operator in each cluster tracks that deadline and deletes the namespaces as a group. If the environment has resources outside its namespaces, CI can record the cleanup commands at deploy time.
+With Kelm, your team can deploy an isolated environment for each feature without maintaining a separate pipeline to clean up unused environments. CI defines which namespaces belong to the environment and how long it should live. The operator in each cluster tracks that deadline and starts cleanup when it expires. If the environment has resources outside its namespaces, CI can record best-effort cleanup commands at deploy time.
 
 If Kelm doesn't cover your use case yet, [open an issue](https://github.com/riftonix/kelm/issues) and tell us how your environments are set up and what you still clean up by hand. We'd like to understand your use case and fill in the gaps. If you already have a solution, [pull requests](https://github.com/riftonix/kelm/pulls) are welcome.
