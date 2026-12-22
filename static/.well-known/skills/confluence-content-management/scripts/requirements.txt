@@ -8,7 +8,7 @@ PyYAML>=6.0.1
 # Upload dependencies
 atlassian-python-api>=3.41.0  # Confluence REST API client
 md2cf>=1.0.0                   # Markdown to Confluence storage format
-mistune==0.8.4                 # Markdown parser (md2cf 1.0.x requires 0.8.x)
+mistune==3.4.0                 # Markdown parser (md2cf 1.0.x requires 0.8.x)
 
 # Download dependencies
 markdownify>=0.11.6            # HTML to Markdown conversion
