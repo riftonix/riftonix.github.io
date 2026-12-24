@@ -1429,75 +1429,83 @@
       ]
     },
     {
-      "name": "code-that-fits-in-your-head",
-      "description": "Use this skill before writing, modifying, refactoring, debugging, or reviewing any code, regardless of language, framework, or change size. This includes small fixes, scripts, tests, and code examples, even when the user does not explicitly request engineering guidance. Apply it alongside language-, framework-, and task-specific skills, not instead of them. Based on Mark Seemann's Code That Fits in Your Head (2021), with agent-era amendments, it guides maintainability, complexity control, decomposition, cohesion, encapsulation, API design and invariants, outside-in TDD, verification, separation of concerns, Git/review discipline, and troubleshooting. Also use for STRIDE threat modelling, legacy or Strangler migration planning, technical debt, and maintainable codebase setup. Purely conceptual syntax/framework explanations, incident coordination, and performance profiling without code changes are outside its scope; code changes arising from those tasks still require this skill.",
-      "license": "MIT",
-      "metadata": {
-        "source": "https://github.com/CodeAlive-AI/ai-driven-development",
-        "revision": "5f831b43e3889772d2de149075efe693478f4e09"
-      },
-      "path": ".well-known/skills/code-that-fits-in-your-head/SKILL.md",
-      "files": [
-        "README.md",
-        "SKILL.md",
-        "guidelines.md",
-        "references/agent-native/hallucination-debugging.md",
-        "references/agent-native/knowledge.md",
-        "references/agent-native/reviewability.md",
-        "references/agent-native/types-as-guardrails.md",
-        "references/agent-native/verification-loops.md",
-        "references/api-design/examples.md",
-        "references/api-design/knowledge.md",
-        "references/api-design/rules.md",
-        "references/code-navigation/knowledge.md",
-        "references/code-navigation/rules.md",
-        "references/codebase-setup/checklist.md",
-        "references/codebase-setup/knowledge.md",
-        "references/codebase-setup/rules.md",
-        "references/decomposition/examples.md",
-        "references/decomposition/knowledge.md",
-        "references/decomposition/patterns.md",
-        "references/decomposition/rules.md",
-        "references/decomposition/smells.md",
-        "references/encapsulation/examples.md",
-        "references/encapsulation/knowledge.md",
-        "references/encapsulation/rules.md",
-        "references/evolution/examples.md",
-        "references/evolution/knowledge.md",
-        "references/evolution/patterns.md",
-        "references/evolution/rules.md",
-        "references/foundations/knowledge.md",
-        "references/foundations/rules.md",
-        "references/outside-in-tdd/examples.md",
-        "references/outside-in-tdd/knowledge.md",
-        "references/outside-in-tdd/patterns.md",
-        "references/outside-in-tdd/rules.md",
-        "references/practices-glossary/knowledge.md",
-        "references/security/checklist.md",
-        "references/security/knowledge.md",
-        "references/security/rules.md",
-        "references/separation-of-concerns/knowledge.md",
-        "references/separation-of-concerns/patterns.md",
-        "references/separation-of-concerns/rules.md",
-        "references/teamwork-git/checklist.md",
-        "references/teamwork-git/knowledge.md",
-        "references/teamwork-git/rules.md",
-        "references/tooling/commands.md",
-        "references/troubleshooting/knowledge.md",
-        "references/troubleshooting/patterns.md",
-        "references/troubleshooting/rules.md",
-        "workflows/add-feature-outside-in.md",
-        "workflows/debug-defect.md",
-        "workflows/operationalize-finding.md",
-        "workflows/review-code.md",
-        "workflows/threat-model.md"
-      ]
-    },
-    {
       "name": "run-workflow",
       "description": "Write and run Antigravity dynamic workflows with the run_workflow tool. Use when the tool is available and the task calls for an explicit workflow with parallel or staged agent work. Requires Antigravity's workflow runtime.",
       "path": ".well-known/skills/run-workflow/SKILL.md",
       "files": ["SKILL.md"]
+    },
+    {
+      "name": "karpathy-guidelines",
+      "description": "Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria.",
+      "license": "MIT",
+      "path": ".well-known/skills/karpathy-guidelines/SKILL.md",
+      "files": ["SKILL.md"]
+    },
+    {
+      "name": "helm-chart-scaffolding",
+      "description": "Design, organize, and manage Helm charts for templating and packaging Kubernetes applications with reusable configurations. Use when creating Helm charts, packaging Kubernetes applications, or implementing templated deployments.",
+      "path": ".well-known/skills/helm-chart-scaffolding/SKILL.md",
+      "files": [
+        "SKILL.md",
+        "assets/Chart.yaml.template",
+        "assets/values.yaml.template",
+        "references/chart-structure.md",
+        "references/details.md",
+        "scripts/validate-chart.sh"
+      ]
+    },
+    {
+      "name": "python-project-structure",
+      "description": "Python project organization, module architecture, and public API design. Use when setting up new projects, organizing modules, defining public interfaces with __all__, or planning directory layouts.",
+      "path": ".well-known/skills/python-project-structure/SKILL.md",
+      "files": ["SKILL.md"]
+    },
+    {
+      "name": "python-design-patterns",
+      "description": "Python design patterns including KISS, Separation of Concerns, Single Responsibility, and composition over inheritance. Use this skill when designing a new service or component from scratch and choosing how to layer responsibilities, when refactoring a God class or monolithic function that has grown too large, when deciding whether to add a new abstraction or live with duplication, when evaluating a pull request for structural issues like tight coupling or leaking internal types, when choosing between inheritance and composition for a new class hierarchy, or when a codebase is becoming hard to test because of entangled I/O and business logic.",
+      "path": ".well-known/skills/python-design-patterns/SKILL.md",
+      "files": [
+        "SKILL.md",
+        "references/details.md"
+      ]
+    },
+    {
+      "name": "golang-project-layout",
+      "description": "Golang project layout and workspace setup - cmd/internal/pkg directory conventions, module and package naming, go.work workspaces, and essential configuration files. Use when starting a new Go project, organizing an existing codebase, setting up a monorepo with multiple packages, creating CLI tools with multiple main packages, or discussing package restructuring, package splits, or module splits.",
+      "license": "MIT",
+      "metadata": {
+        "author": "samber",
+        "version": "1.4.2"
+      },
+      "path": ".well-known/skills/golang-project-layout/SKILL.md",
+      "files": [
+        "SKILL.md",
+        "assets/.gitignore",
+        "assets/Makefile",
+        "references/config.md",
+        "references/directory-layouts.md",
+        "references/testing-layout.md",
+        "references/workspaces.md"
+      ]
+    },
+    {
+      "name": "golang-design-patterns",
+      "description": "Idiomatic Golang design patterns - functional options, constructor APIs, init() and global-state avoidance, enums, panic vs error decisions, resource management and lifecycle, graceful shutdown, timeouts and retries, streaming and iterators, and architecture styles (clean, hexagonal, DDD, flat). Apply when choosing between architectural patterns, implementing functional options, designing constructor APIs, setting up graceful shutdown, applying resilience patterns, or asking which idiomatic Go pattern fits a specific problem.",
+      "license": "MIT",
+      "metadata": {
+        "author": "samber",
+        "version": "1.2.1"
+      },
+      "path": ".well-known/skills/golang-design-patterns/SKILL.md",
+      "files": [
+        "SKILL.md",
+        "references/architecture.md",
+        "references/clean-architecture.md",
+        "references/data-handling.md",
+        "references/ddd.md",
+        "references/hexagonal-architecture.md",
+        "references/resource-management.md"
+      ]
     }
   ]
 }

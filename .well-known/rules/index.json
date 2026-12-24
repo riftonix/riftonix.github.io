@@ -2,9 +2,33 @@
   "rules": [
     {
       "name": "common",
-      "description": "Consolidated assistant rules for language, documentation, OpenSpec, daily updates, Outline use, issue trackers, requested changes, heavy operations, Kubernetes operations, secret files, OpenTofu, commit messages, and external chats and comments.",
+      "description": "Core assistant rules for character restrictions, language, safety boundaries, secret files, instruction overrides, companion rule discovery, and post-implementation chat summaries.",
       "path": ".well-known/rules/common.md",
       "files": ["common.md"]
+    },
+    {
+      "name": "communication",
+      "description": "Standards for high-level explanations, interface I/O examples, reproducible issue reports, Mermaid/fallback diagrams, short work updates, tracker tickets, PR/MR creation and descriptions, and Outline use.",
+      "path": ".well-known/rules/communication.md",
+      "files": ["communication.md"]
+    },
+    {
+      "name": "specs",
+      "description": "Rules for OpenSpec documentation sync, OpenSpec artifact structure with change-volume estimates, and standalone specifications.",
+      "path": ".well-known/rules/specs.md",
+      "files": ["specs.md"]
+    },
+    {
+      "name": "coding",
+      "description": "Engineering discipline rules for reuse-first discovery, simplicity without defensive bloat, diff self-review, and commit messages.",
+      "path": ".well-known/rules/coding.md",
+      "files": ["coding.md"]
+    },
+    {
+      "name": "infra",
+      "description": "Operational safety rules for Kubernetes and OpenTofu.",
+      "path": ".well-known/rules/infra.md",
+      "files": ["infra.md"]
     }
   ]
 }
