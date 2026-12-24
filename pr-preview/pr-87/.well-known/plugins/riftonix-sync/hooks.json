@@ -1,0 +1,11 @@
+{
+  "riftonix-sync": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/sync.py --from-hook agy",
+        "timeout": 25
+      }
+    ]
+  }
+}
