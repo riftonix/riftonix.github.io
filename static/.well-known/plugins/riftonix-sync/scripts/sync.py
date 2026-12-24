@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -61,10 +60,6 @@ class FetchResult:
 
 def log(message: str) -> None:
     print(f"[{PLUGIN_NAME}] {message}", file=sys.stderr)
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def validate_base_url(base_url: str) -> str:
@@ -245,45 +240,50 @@ def sync_rules_catalog(
     index_url = f"{base_url}/.well-known/rules/index.json"
     prev_etag = None if force else state.get("rules_etag")
     res = fetch_url(index_url, timeout=timeout, etag=prev_etag)
-    if res.status == 304:
-        return 0, 0
-    assert res.body is not None
-    index_sha = sha256_bytes(res.body)
+    if res.status == 304 and isinstance(state.get("rules_entries"), list):
+        entries = state["rules_entries"]
+    else:
+        if res.status == 304:
+            res = fetch_url(index_url, timeout=timeout)
+        assert res.body is not None
+        manifest = json.loads(res.body.decode("utf-8"))
+        entries = manifest.get("rules", [])
+        if not isinstance(entries, list):
+            raise ValueError("Invalid rules/index.json: 'rules' must be a list")
+
+    file_etags: dict[str, str] = dict(state.get("file_etags", {}))
     prev_managed = list(state.get("managed_rules", []))
-    all_present = bool(prev_managed) and all((paths.rules_dir / f).exists() for f in prev_managed)
-    if not force and index_sha == state.get("rules_index_sha256") and all_present:
-        state["rules_etag"] = res.etag
-        return 0, 0
-
-    manifest = json.loads(res.body.decode("utf-8"))
-    entries = manifest.get("rules", [])
-    if not isinstance(entries, list):
-        raise ValueError("Invalid rules/index.json: 'rules' must be a list")
-
-    downloads: list[tuple[str, str, str]] = []
+    downloads: list[tuple[str, str, str, str, str | None]] = []
     new_managed: list[str] = []
+    active_rule_remotes: set[str] = set()
+
     for entry in entries:
         name = safe_name(str(entry["name"]))
         rel_remote = str(safe_rel_path(str(entry["path"])))
         desc = str(entry.get("description", ""))
         filename = f"riftonix-{name}.md" if paths.harness == "agy" else f"{name}.md"
         safe_name(filename)
+        dest = resolve_under(paths.rules_dir, filename)
         new_managed.append(filename)
-        downloads.append((filename, f"{base_url}/{rel_remote}", desc))
+        active_rule_remotes.add(rel_remote)
+        req_etag = None if (force or not dest.exists()) else file_etags.get(rel_remote)
+        downloads.append((filename, rel_remote, f"{base_url}/{rel_remote}", desc, req_etag))
 
-    written = 0
-
-    def _download(item: tuple[str, str, str]) -> tuple[str, bytes, str]:
-        fname, url, desc = item
-        fetched = fetch_url(url, timeout=timeout)
-        assert fetched.body is not None
-        return fname, fetched.body, desc
+    def _download(item: tuple[str, str, str, str, str | None]) -> tuple[str, str, FetchResult, str]:
+        fname, rel_remote, url, desc, etag = item
+        return fname, rel_remote, fetch_url(url, timeout=timeout, etag=etag), desc
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         results = list(pool.map(_download, downloads))
 
-    for fname, raw_body, desc in results:
-        content = format_agy_rule(raw_body, desc) if paths.harness == "agy" else raw_body
+    written = 0
+    for fname, rel_remote, fetched, desc in results:
+        if fetched.etag:
+            file_etags[rel_remote] = fetched.etag
+        if fetched.status == 304:
+            continue
+        assert fetched.body is not None
+        content = format_agy_rule(fetched.body, desc) if paths.harness == "agy" else fetched.body
         dest = resolve_under(paths.rules_dir, fname)
         if dry_run:
             log(f"[dry-run] write rule {dest}")
@@ -307,9 +307,12 @@ def sync_rules_catalog(
                 pruned += 1
 
     if not dry_run:
+        for k in [k for k in file_etags if k.startswith(".well-known/rules/") and k not in active_rule_remotes]:
+            del file_etags[k]
         state["rules_etag"] = res.etag
-        state["rules_index_sha256"] = index_sha
+        state["rules_entries"] = entries
         state["managed_rules"] = sorted(keep)
+        state["file_etags"] = file_etags
     return written, pruned
 
 
@@ -322,26 +325,24 @@ def sync_skills_catalog(
     dry_run: bool,
 ) -> tuple[int, int]:
     index_url = f"{base_url}/.well-known/skills/index.json"
-    prev_etag = None if force else state.get("skills_etag")
+    prev_managed = list(state.get("managed_skills", []))
+    all_present = bool(prev_managed) and all((paths.skills_dir / s / "SKILL.md").exists() for s in prev_managed)
+    prev_etag = None if (force or not all_present) else state.get("skills_etag")
     res = fetch_url(index_url, timeout=timeout, etag=prev_etag)
     if res.status == 304:
         return 0, 0
     assert res.body is not None
-    index_sha = sha256_bytes(res.body)
-    prev_managed = list(state.get("managed_skills", []))
-    all_present = bool(prev_managed) and all((paths.skills_dir / s / "SKILL.md").exists() for s in prev_managed)
-    if not force and index_sha == state.get("skills_index_sha256") and all_present:
-        state["skills_etag"] = res.etag
-        return 0, 0
 
     manifest = json.loads(res.body.decode("utf-8"))
     entries = manifest.get("skills", [])
     if not isinstance(entries, list):
         raise ValueError("Invalid skills/index.json: 'skills' must be a list")
 
-    download_jobs: list[tuple[str, PurePosixPath, str]] = []
+    file_etags: dict[str, str] = dict(state.get("file_etags", {}))
+    download_jobs: list[tuple[str, PurePosixPath, str, str, str | None]] = []
     skill_files_map: dict[str, set[str]] = {}
     new_managed: list[str] = []
+    active_skill_remotes: set[str] = set()
 
     for entry in entries:
         skill_name = safe_name(str(entry["name"]))
@@ -349,32 +350,41 @@ def sync_skills_catalog(
         remote_skill_dir = entry_path.parent
         files = entry.get("files") or ["SKILL.md"]
         new_managed.append(skill_name)
+        skill_dir = resolve_under(paths.skills_dir, skill_name)
         rel_set: set[str] = set()
         for rel_str in files:
             rel_pure = safe_rel_path(str(rel_str))
-            remote_path = remote_skill_dir / rel_pure
+            remote_posix = (remote_skill_dir / rel_pure).as_posix()
+            dest = resolve_under(skill_dir, rel_pure.as_posix())
             rel_set.add(rel_pure.as_posix())
-            download_jobs.append((skill_name, rel_pure, f"{base_url}/{remote_path.as_posix()}"))
+            active_skill_remotes.add(remote_posix)
+            req_etag = None if (force or not dest.exists()) else file_etags.get(remote_posix)
+            download_jobs.append((skill_name, rel_pure, remote_posix, f"{base_url}/{remote_posix}", req_etag))
         skill_files_map[skill_name] = rel_set
 
-    def _download(job: tuple[str, PurePosixPath, str]) -> tuple[str, PurePosixPath, bytes]:
-        sname, rel_pure, url = job
-        fetched = fetch_url(url, timeout=timeout)
-        assert fetched.body is not None
-        return sname, rel_pure, fetched.body
+    def _download(
+        job: tuple[str, PurePosixPath, str, str, str | None],
+    ) -> tuple[str, PurePosixPath, str, FetchResult]:
+        sname, rel_pure, remote_posix, url, etag = job
+        return sname, rel_pure, remote_posix, fetch_url(url, timeout=timeout, etag=etag)
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         fetched_items = list(pool.map(_download, download_jobs))
 
     written = 0
-    for sname, rel_pure, body in fetched_items:
+    for sname, rel_pure, remote_posix, fetched in fetched_items:
+        if fetched.etag:
+            file_etags[remote_posix] = fetched.etag
+        if fetched.status == 304:
+            continue
+        assert fetched.body is not None
         skill_dir = resolve_under(paths.skills_dir, sname)
         dest = resolve_under(skill_dir, rel_pure.as_posix())
         executable = is_executable_skill_file(rel_pure)
         if dry_run:
             log(f"[dry-run] write skill file {dest}")
             written += 1
-        elif atomic_write_bytes(dest, body, executable=executable):
+        elif atomic_write_bytes(dest, fetched.body, executable=executable):
             written += 1
 
     # Remove stale files inside managed skills when a skill's file list shrinks.
@@ -405,9 +415,11 @@ def sync_skills_catalog(
                 pruned += 1
 
     if not dry_run:
+        for k in [k for k in file_etags if k.startswith(".well-known/skills/") and k not in active_skill_remotes]:
+            del file_etags[k]
         state["skills_etag"] = res.etag
-        state["skills_index_sha256"] = index_sha
         state["managed_skills"] = sorted(keep)
+        state["file_etags"] = file_etags
     return written, pruned
 
 

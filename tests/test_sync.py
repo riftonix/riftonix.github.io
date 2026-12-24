@@ -207,7 +207,7 @@ class TestSyncPlugin(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.server.requests, [])
 
-        # TTL expired (ttl=0) -> only index.json conditional GETs, 304 -> no file re-downloads
+        # TTL expired (ttl=0) -> rules checked via conditional GET (304), skills index 304 skips skill files
         code, _, _ = self._run_main([
             "--target", "agy",
             "--base-url", self.server.base_url,
@@ -216,8 +216,47 @@ class TestSyncPlugin(unittest.TestCase):
         ])
         self.assertEqual(code, 0)
         self.assertEqual(
-            self.server.requests,
-            ["/.well-known/rules/index.json", "/.well-known/skills/index.json"],
+            set(self.server.requests),
+            {
+                "/.well-known/rules/index.json",
+                "/.well-known/rules/common.md",
+                "/.well-known/rules/coding.md",
+                "/.well-known/skills/index.json",
+            },
+        )
+
+    def test_content_updates_detected_without_index_changes(self) -> None:
+        self._run_main([
+            "--target", "agy",
+            "--base-url", self.server.base_url,
+            "--home", str(self.home),
+        ])
+
+        # Edit common.md body without touching rules/index.json (still returns 304).
+        self.server.set_route("/.well-known/rules/common.md", "# Common Rules\n\nUpdated body.\n", '"c-v2"')
+        # Simulate site redeploy refreshing skills/index.json ETag with identical JSON body, plus updated SKILL.md.
+        skills_body, _ = self.server.routes["/.well-known/skills/index.json"]
+        self.server.set_route("/.well-known/skills/index.json", skills_body, '"skills-v1-redeploy"')
+        self.server.set_route(
+            "/.well-known/skills/demo-skill/SKILL.md",
+            "---\nname: demo-skill\ndescription: Demo\n---\n# Updated Demo\n",
+            '"ds-v2"',
+        )
+
+        code, _, _ = self._run_main([
+            "--target", "agy",
+            "--base-url", self.server.base_url,
+            "--home", str(self.home),
+            "--ttl", "0",
+        ])
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "Updated body.",
+            (self.home / ".gemini" / "config" / "rules" / "riftonix-common.md").read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "# Updated Demo",
+            (self.home / ".gemini" / "config" / "skills" / "demo-skill" / "SKILL.md").read_text(encoding="utf-8"),
         )
 
     def test_pruning_removes_only_managed_items(self) -> None:
