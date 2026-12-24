@@ -34,11 +34,12 @@ Adapt the amount of narrative to the output type. A specification or reference p
 
 ## 2. Interfaces and Examples
 
-Apply this rule whenever a change, proposal, design, PR/MR, ticket, or chat explanation introduces or modifies an external or public interface (such as CLI commands and flags, HTTP/RPC APIs, configuration or Helm `values.yaml` schemas, public functions, or user-visible output formats).
+Apply this rule whenever a change, proposal, design, PR/MR, ticket, or chat explanation introduces or modifies an external or public interface (such as CLI commands and flags, HTTP/RPC APIs, configuration or Helm `values.yaml` schemas, public functions, or user-visible output formats), or changes how inputs are transformed into outputs (even in internal components).
 
 - **High-level external interfaces:** Explicitly state the inputs (parameters, flags, schema, preconditions), outputs (return values, format, side effects, exit codes or visible errors), and at least one concrete usage and output example. Include a failure example when error behavior is material.
+- **Data-transformation changes (even internal):** Whenever a change, proposal, design, or chat review describes or alters how inputs are transformed into outputs (even without changing CLI flags or public API signatures), include at least one minimal concrete `Input -> Output` snippet (YAML, JSON, or CLI output) showing the practical effect.
 - **Internal implementation changes:** Summarize internal function or module changes concisely (the signature or behavioral gist) without dumping full internal code.
-- **No contract changes:** When a change is purely internal refactoring and external contracts remain unchanged, state explicitly that external interfaces did not change and briefly summarize the internal change rather than inventing artificial examples.
+- **No contract changes:** Skip examples only for purely structural refactors (such as file moves, renames, or mechanical helper extraction) that do not alter transformation behavior or edge-case outputs; state explicitly that behavior and interfaces did not change.
 
 In specifications, place interface definitions and examples in the dedicated contract and interface sections (see [OpenSpec Artifact Structure](specs.md#2-openspec-artifact-structure) and [Standalone Specification Structure](specs.md#3-standalone-specification-structure)).
 
@@ -49,16 +50,16 @@ Apply this format whenever reporting a bug, misconfiguration, risk, or review fi
 For each reported problem, include:
 
 1. **High-level summary:** State what goes wrong and its practical impact clearly (following [Narrative Style](#1-narrative-style)).
-2. **Reproduction and corrected example:** Provide a concrete example that triggers the problem (such as an invalid configuration snippet, failing input data, or sequence of actions). When applicable, show the corrected configuration or expected input side by side.
+2. **Reproduction and corrected example:** For bugs or design flaws affecting configs, manifests, schemas, or data transformations, provide a minimal fenced snippet showing `Input`, `Actual / Broken Output`, and `Expected Output` (do not replace snippets with prose-only descriptions). Use a sequence of actions only when the defect is purely behavioral or stateful and cannot be shown with data snippets.
 3. **Operational likelihood and fix pragmatism:** Explicitly rate how likely the problem is in real operation - for example, `High / realistic` (occurs in normal operation or common user mistakes), `Medium / edge case` (uncommon but plausible), or `Low / theoretical` (requires contrived inputs or intentional misuse) - and state whether the fix is practical relative to its complexity. Do not present contrived theoretical issues as blockers when the fix would add disproportionate complexity.
 4. **Evidence links:** Attach human-readable links to the relevant files, lines, or symbols at the end of the item.
 
 ## 4. Diagrams and Visualization
 
-Include a visual diagram whenever explaining architecture, component interactions, data flows, state transitions, multi-step sequences, or non-trivial branching logic across chat, PR/MR descriptions, tracker tickets, Outline documents, specifications, and repository documentation. Omit diagrams for trivial edits where a visual adds no clarity.
+Include a visual representation (diagram or table) whenever explaining architecture, component interactions, data flows, state transitions, multi-step sequences, comparisons, or non-trivial branching logic across chat, PR/MR descriptions, tracker tickets, Outline documents, specifications, and repository documentation. Omit visuals for trivial edits where they add no clarity.
 
-- **Prefer Mermaid:** Use Mermaid wherever the target platform supports it (GitHub, GitLab, Outline, Hugo/Docs, and Markdown viewers with Mermaid support). Keep diagrams valid and readable: quote node labels containing special characters such as parentheses or brackets, avoid raw HTML tags, and use `subgraph` grouping when clarifying boundaries.
-- **Non-Mermaid fallback:** When the target system does not render Mermaid, visualize using either a Markdown table or an ASCII diagram, choosing whichever is clearer for the subject (for example, ASCII for topologies and flows, Markdown tables for mappings, comparisons, or state transitions).
+- **Choose the clearest format (Mermaid vs Markdown table):** Pick whichever format communicates the structure more clearly, even when Mermaid is supported. Use **Mermaid** (where supported: GitHub, GitLab, Outline, Hugo/Docs, and Mermaid-capable viewers) for architecture, component interactions, data flows, and multi-step sequences; keep diagrams valid and readable (quote node labels containing special characters such as parentheses or brackets, avoid raw HTML tags, and use `subgraph` grouping when clarifying boundaries). Prefer a **Markdown table** instead of a diagram whenever a table conveys the meaning more clearly (such as mappings, comparisons, decision matrices, or compact state-transition tables).
+- **Non-Mermaid fallback:** When the target system does not render Mermaid (such as plain terminal output), prefer a **Markdown table** wherever it clearly communicates the structure, and use an **ASCII diagram** as an option when visualizing topologies or directional flows where a table is less clear.
 - **Reuse and preserve existing diagrams:** Before generating a new diagram in repository documentation or Outline, search existing pages for a diagram that already covers the same architecture or flow. If an accurate diagram exists, reference it instead of generating a duplicate; if the current change alters that flow, update the existing diagram in place. Persist useful Mermaid diagrams in repository documentation wherever Mermaid is supported (see [OpenSpec Documentation Sync](specs.md#1-openspec-documentation-sync)).
 
 ## 5. Short-Form Work Communication
