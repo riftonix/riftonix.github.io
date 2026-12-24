@@ -93,29 +93,33 @@ The repository SHALL publish assistant rules under `static/.well-known/rules/` s
 - **AND** links to specific files, lines, or symbols appear at the end of that point with readable anchor text
 
 ### Requirement: Explicit input and output interfaces with examples
-`static/.well-known/rules/communication.md` and `static/.well-known/rules/specs.md` SHALL require explicit input and output interface definitions with at least one concrete example whenever a change introduces or modifies an external or public interface (such as a CLI, API, configuration/values schema, or public function). High-level external interfaces SHALL be documented in full with examples; internal implementation changes SHALL be summarized briefly.
+`static/.well-known/rules/communication.md` and `static/.well-known/rules/specs.md` SHALL require explicit inputs, outputs, and at least one concrete `Input -> Output` example for external/public interface changes and internal data-transformation changes alike. Skipping examples SHALL be limited to purely structural refactors (moves, renames, mechanical extraction) that do not alter transformation behavior.
 
-#### Scenario: CLI or function contract change
-- **GIVEN** a task or specification adds or modifies a CLI option or public function
-- **WHEN** the agent documents the design in a specification or explains the change in chat or PR/MR
-- **THEN** the text states the inputs, outputs, and at least one concrete usage/output example
-- **AND** internal helper changes are summarized concisely without dumping full internal code
+#### Scenario: CLI or internal data-transformation change
+- **GIVEN** a task, design, or review alters a CLI option, public contract, or internal data transformation (even with `skip_specs: true`)
+- **WHEN** the agent documents or reviews the change
+- **THEN** the output includes a minimal concrete `Input -> Output` snippet (YAML, JSON, or CLI output)
 
-#### Scenario: Purely internal refactoring
-- **GIVEN** a task changes internal implementation without altering external contracts
+#### Scenario: Purely structural refactoring
+- **GIVEN** a task only moves files, renames symbols, or extracts helpers without altering transformation behavior or edge-case outputs
 - **WHEN** the agent reports the change
-- **THEN** the agent states that external interfaces are unchanged and briefly summarizes the internal change
+- **THEN** the agent explicitly states that behavior and interfaces are unchanged instead of inventing examples
 
 ### Requirement: Reproducible issue and review reporting with likelihood assessment
-`static/.well-known/rules/communication.md` SHALL require every reported problem (in code reviews, audits, investigations, tickets, or comments) to include a concrete reproduction example (such as an erroneous configuration or failing input), a corrected example side by side when applicable, an explicit assessment of operational likelihood and fix pragmatism, and supporting code references at the end of the item.
+`static/.well-known/rules/communication.md` SHALL require every reported problem to include a high-level summary, a minimal fenced snippet (`Input`, `Actual / Broken Output`, `Expected Output`) for config, manifest, schema, or transformation defects (reserving action sequences strictly for purely behavioral/stateful defects), an explicit likelihood and pragmatism rating, and end-of-item links.
 
-#### Scenario: Reporting a configuration or logic defect in review
-- **GIVEN** an agent identifies a potential bug during code review or analysis
+#### Scenario: Reporting a configuration or transformation defect in review
+- **GIVEN** an agent identifies a defect affecting a config, manifest, schema, or data transformation
 - **WHEN** the agent reports the finding
-- **THEN** the finding includes a high-level description, a concrete failing input or bad configuration, the corrected form (if applicable), an explicit likelihood rating (high/realistic, medium/edge case, or low/theoretical with fix-cost judgment), and evidence links at the end
+- **THEN** the finding includes a fenced `Input` / `Actual / Broken Output` / `Expected Output` snippet rather than prose only, an explicit likelihood rating, and evidence links at the end
 
-### Requirement: Diagrams with reuse check and non-Mermaid fallback
-`static/.well-known/rules/communication.md` and `static/.well-known/rules/specs.md` SHALL require visual diagrams when explaining architecture, data flows, component interactions, state transitions, or multi-step sequences. Agents SHALL prefer Mermaid where supported, provide a Markdown table or ASCII diagram as a fallback where Mermaid is unsupported, and check for existing diagrams before creating new ones so existing diagrams are referenced or updated rather than duplicated.
+### Requirement: Diagrams with reuse check and table or ASCII options
+`static/.well-known/rules/communication.md` and `static/.well-known/rules/specs.md` SHALL require visual representations for architecture, flows, transitions, or comparisons. Agents SHALL choose between Mermaid and Markdown tables based on clarity (even where Mermaid is supported), prefer Markdown tables with ASCII diagrams as an option where Mermaid is unsupported, and check existing diagrams to reference or update them before creating new ones.
+
+#### Scenario: Table is clearer than a diagram
+- **GIVEN** an agent explains a mapping, comparison, decision matrix, or compact state-transition set
+- **WHEN** a Markdown table communicates the meaning more clearly than a Mermaid diagram
+- **THEN** the agent renders a Markdown table rather than forcing a Mermaid diagram
 
 #### Scenario: Diagram already exists in documentation
 - **GIVEN** a repository or Outline workspace already contains a relevant Mermaid diagram
@@ -125,7 +129,7 @@ The repository SHALL publish assistant rules under `static/.well-known/rules/` s
 #### Scenario: Platform does not support Mermaid
 - **GIVEN** an output target that does not render Mermaid
 - **WHEN** an agent visualizes a flow, mapping, or topology
-- **THEN** the agent renders either a Markdown table or an ASCII diagram, choosing whichever is clearer for the structure being shown
+- **THEN** the agent prefers a Markdown table when clear, or uses an ASCII diagram when visualizing topologies or directional flows
 
 ### Requirement: Pull request and merge request creation and description workflow
 `static/.well-known/rules/communication.md` SHALL require PR/MR creation to preserve an empty repository template by default (or leave the body empty if none exists) and offer in chat to populate it. When approved, descriptions SHALL follow the repository template or the structured PR format (`Goal`, `What Was Done`, optional `Interfaces`/`Next Steps`, `Solution Diagram`) rather than `Short-Form Work Communication`.
@@ -142,8 +146,13 @@ The repository SHALL publish assistant rules under `static/.well-known/rules/` s
 - **THEN** each item uses a bold summary title, high-level explanation, and human-readable file links at the end of the item
 - **AND** a Mermaid solution diagram is included when architecture or data flows are involved
 
-### Requirement: OpenSpec planned change-volume estimates and documentation diagram preservation
-`static/.well-known/rules/specs.md` SHALL extend `OpenSpec Artifact Structure` to include estimated line-count changes by category (Code, Tests, Documentation) before implementation, mandatory input/output interface examples in contract/interface sections, and architecture/flow diagrams. `OpenSpec Documentation Sync` SHALL preserve, reference, or update Mermaid diagrams in `docs/` when supported.
+### Requirement: OpenSpec planned change-volume estimates and review checklist
+`static/.well-known/rules/specs.md` SHALL require `OpenSpec Artifact Structure` to include estimated line-count changes in `proposal.md`, concrete `Input -> Output` examples, and Mermaid diagrams or tables, and to serve as a completeness checklist when reviewing existing OpenSpec changes. `OpenSpec Documentation Sync` SHALL preserve, reference, or update Mermaid diagrams in `docs/` when supported.
+
+#### Scenario: Reviewing an existing OpenSpec change
+- **GIVEN** a user asks for a review or opinion on an existing OpenSpec change
+- **WHEN** the agent evaluates the change
+- **THEN** the agent checks both technical soundness and artifact completeness (concrete `Input -> Output` examples, Mermaid diagrams or Markdown tables, and the estimated change-volume table in `proposal.md`)
 
 #### Scenario: Drafting an OpenSpec change with code and interface updates
 - **GIVEN** an agent drafts an OpenSpec `spec-driven` change
