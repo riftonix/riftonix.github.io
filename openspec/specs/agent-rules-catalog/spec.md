@@ -132,13 +132,18 @@ The repository SHALL publish assistant rules under `static/.well-known/rules/` s
 - **THEN** the agent prefers a Markdown table when clear, or uses an ASCII diagram when visualizing topologies or directional flows
 
 ### Requirement: Pull request and merge request creation and description workflow
-`static/.well-known/rules/communication.md` SHALL require PR/MR creation to preserve an empty repository template by default (or leave the body empty if none exists) and offer in chat to populate it. When approved, descriptions SHALL follow the repository template or the structured PR format (`Goal`, `What Was Done`, optional `Interfaces`/`Next Steps`, `Solution Diagram`) rather than `Short-Form Work Communication`.
+`static/.well-known/rules/communication.md` SHALL require standard PR/MR creation to preserve an empty repository template (or empty body if none exists) and offer in chat to populate it, while immediately populating the description when the user requests auto-merge (unless asked to leave it empty). Populated descriptions SHALL follow the repository template or structured PR format rather than `Short-Form Work Communication`.
 
 #### Scenario: Creating a PR in a repository with a PR template
 - **GIVEN** a repository containing a PR/MR template such as `.github/PULL_REQUEST_TEMPLATE.md` or `.gitlab/merge_request_templates/Default.md`
-- **WHEN** the user asks to create a PR/MR without requesting a filled description
+- **WHEN** the user asks to create a PR/MR without requesting a filled description or auto-merge
 - **THEN** the agent creates the PR/MR preserving the unfilled template body rather than overwriting it with an empty string or auto-generated summary
 - **AND** the agent offers in chat to populate the description
+
+#### Scenario: Creating a PR with auto-merge requested
+- **GIVEN** the user asks to create a PR/MR with auto-merge enabled and does not ask to leave the description empty
+- **WHEN** the agent creates the PR/MR
+- **THEN** the agent populates the PR/MR description immediately on creation without waiting for a separate confirmation
 
 #### Scenario: Populating a PR/MR description after approval
 - **GIVEN** the user asks or agrees to populate a PR/MR description
