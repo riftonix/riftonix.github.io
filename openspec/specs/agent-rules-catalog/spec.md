@@ -84,13 +84,13 @@ The repository SHALL publish assistant rules under `static/.well-known/rules/` s
 - **THEN** the agent may report a single combined summary at the end
 
 ### Requirement: Structured high-level communication and end-of-item evidence
-`static/.well-known/rules/communication.md` SHALL require clear, high-level explanations across all agent text outputs (chat, PR/MR descriptions, tracker tickets, comments, Outline documents, and repository documentation), avoiding raw internal code identifiers, YAML keys, and file paths scattered through narrative prose except when they are part of an external interface contract. Supporting code links and evidence SHALL be grouped at the end of each item using human-readable link labels.
+`static/.well-known/rules/communication.md` SHALL require high-level explanations across all agent text outputs, avoiding raw internal identifiers scattered through prose, with human-readable links grouped at the end of each item. Whenever a URL or path is known for referenced files, PRs/MRs, issues, releases, or docs, agents SHALL emit clickable Markdown links (never wrapping `org/repo#123` references in backticks) while honoring the Outline link restriction.
 
 #### Scenario: Explaining a behavior change or incident
 - **GIVEN** an agent writes an explanation in chat, a PR/MR, or a ticket
-- **WHEN** the explanation describes behavior across multiple files or config keys
+- **WHEN** the explanation references files, issues, PRs, or releases with known URLs or paths
 - **THEN** the body of each point describes the behavior and outcome at a high level
-- **AND** links to specific files, lines, or symbols appear at the end of that point with readable anchor text
+- **AND** references are rendered as clickable Markdown links (not plain text or backtick-wrapped `org/repo#123` refs) with readable anchor text at the end of the point
 
 ### Requirement: Explicit input and output interfaces with examples
 `static/.well-known/rules/communication.md` and `static/.well-known/rules/specs.md` SHALL require explicit inputs, outputs, and at least one concrete `Input -> Output` example for external/public interface changes and internal data-transformation changes alike. Skipping examples SHALL be limited to purely structural refactors (moves, renames, mechanical extraction) that do not alter transformation behavior.
@@ -146,10 +146,11 @@ The repository SHALL publish assistant rules under `static/.well-known/rules/` s
 - **THEN** the agent populates the PR/MR description immediately on creation without waiting for a separate confirmation
 
 #### Scenario: Populating a PR/MR description after approval
-- **GIVEN** the user asks or agrees to populate a PR/MR description
+- **GIVEN** the user asks or agrees to populate a PR/MR description (or requests auto-merge)
 - **WHEN** the agent writes the description
 - **THEN** each item uses a bold summary title, high-level explanation, and human-readable file links at the end of the item
-- **AND** a Mermaid solution diagram is included when architecture or data flows are involved
+- **AND** links to files modified in the PR/MR use the PR head commit SHA (not the temporary branch name), and links to `master`/`main` files use the latest commit SHA of that default branch
+- **AND** a Mermaid solution diagram or Markdown table is included when architecture, mappings, or data flows are involved
 
 ### Requirement: OpenSpec planned change-volume estimates and review checklist
 `static/.well-known/rules/specs.md` SHALL require `OpenSpec Artifact Structure` to include estimated line-count changes in `proposal.md`, concrete `Input -> Output` examples, and Mermaid diagrams or tables, and to serve as a completeness checklist when reviewing existing OpenSpec changes. `OpenSpec Documentation Sync` SHALL preserve, reference, or update Mermaid diagrams in `docs/` when supported.
