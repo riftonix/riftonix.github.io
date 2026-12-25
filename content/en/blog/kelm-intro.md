@@ -38,14 +38,12 @@ metadata:
     kelm.riftonix.io/env.name: "feature-check"
   annotations:
     kelm.riftonix.io/ttl.removal: "8h"
-    kelm.riftonix.io/ttl.replenishRatio: "0.75"
-    kelm.riftonix.io/ttl.notificationFactors: "[]"
-    kelm.riftonix.io/updateTimestamp: "2026-12-01T09:15:00Z"
+    kelm.riftonix.io/ttl.refreshed-at: "2026-12-01T09:15:00Z"
 ```
 
-Set both labels and all four annotations on the database namespace too. The environment name must match, but the annotation values can differ. Kelm skips a namespace with missing or invalid required metadata, while valid members of the same group can still expire. Keep `ttl.replenishRatio` and `ttl.notificationFactors` in the manifest: Kelm requires them, but the deletion deadline doesn't depend on them, and notification delivery isn't implemented.
+Set both labels on the database namespace too so it joins the same environment. Only `kelm.riftonix.io/managed: "true"` is required: without `kelm.riftonix.io/env.name`, Kelm tracks a namespace as a standalone environment, and if you omit the TTL annotations it falls back to the default TTL (`24h`, configurable via `DEFAULT_REMOVAL_TTL`) counted from the namespace creation time. Annotation values can differ across namespaces in a group, though explicitly empty or malformed values are rejected; Kelm skips an invalid namespace while valid members of the same group can still expire.
 
-The environment has a single deletion deadline. Kelm takes the largest `kelm.riftonix.io/ttl.removal` value in the group and adds it to the latest timestamp across all namespace creation timestamps and `kelm.riftonix.io/updateTimestamp` values. That way, a namespace with a shorter TTL won't trigger early deletion of the environment. Use the actual deployment time in RFC 3339 format in place of the example timestamp. When CI deploys a new build, it can extend the lifetime of the whole group by writing the current time to `updateTimestamp` on one namespace.
+The environment has a single deletion deadline. Kelm takes the largest `kelm.riftonix.io/ttl.removal` value in the group (using the default TTL for members that omit it) and adds it to the latest timestamp across all namespace creation timestamps and `kelm.riftonix.io/ttl.refreshed-at` values. That way, a namespace with a shorter TTL won't trigger early deletion of the environment. Use the actual deployment time in RFC 3339 format in place of the example timestamp. When CI deploys a new build, it can extend the lifetime of the whole group by writing the current time to `kelm.riftonix.io/ttl.refreshed-at` on one namespace.
 
 Kelm uses the Kubernetes watch API to react to namespace changes and recalculate the deadline for the affected environment. It also periodically reconciles against the current cluster state, so it can recover the deadline if it misses an event. Once the deadline passes, Kelm deletes the group's namespaces one at a time. If a namespace doesn't disappear within the initial wait, Kelm tries clearing the namespace's finalizers and checks again. This can leave resources behind if Kubernetes couldn't finish cleaning them up. If deletion still fails, Kelm schedules a retry.
 
@@ -101,7 +99,7 @@ With `generic.hooksRbac.enabled=true`, the chart grants the controller `create` 
 
 ## See Why an Environment Is Blocked
 
-The chart configures `/healthz` and `/readyz` probes and exposes Prometheus metrics. The `kelm_blocked_environment_info` metric identifies the affected environment, namespace, and reason. The bundled Grafana dashboard puts blocked environments and invalid namespaces at the top of its Live Environments table, so you can spot cases such as missing TTL annotations or hooks that haven't been enabled. See the [metrics and dashboard guide](https://github.com/riftonix/kelm/blob/master/docs/reference/metrics.md) to set up scraping and import the dashboard.
+The chart configures `/healthz` and `/readyz` probes and exposes Prometheus metrics. The `kelm_blocked_environment_info` metric identifies the affected environment, namespace, and reason. The bundled Grafana dashboard puts blocked environments and invalid namespaces at the top of its Live Environments table, so you can spot cases such as invalid TTL annotations or hooks that haven't been enabled. See the [metrics and dashboard guide](https://github.com/riftonix/kelm/blob/master/docs/reference/metrics.md) to set up scraping and import the dashboard.
 
 ## Conclusion
 
