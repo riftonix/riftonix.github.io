@@ -1,0 +1,18 @@
+{
+  "plugins": [
+    {
+      "name": "riftonix-sync",
+      "version": "1.0.0",
+      "description": "Synchronizes RiftOniX rules and skills from riftonix.io into global Antigravity (agy) and Claude Code directories on session start.",
+      "path": ".well-known/plugins/riftonix-sync/plugin.json",
+      "files": [
+        "plugin.json",
+        "hooks.json",
+        ".claude-plugin/plugin.json",
+        "hooks/hooks.json",
+        "scripts/sync.py",
+        "README.md"
+      ]
+    }
+  ]
+}

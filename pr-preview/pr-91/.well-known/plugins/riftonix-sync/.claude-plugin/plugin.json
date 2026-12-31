@@ -1,0 +1,6 @@
+{
+  "name": "riftonix-sync",
+  "version": "1.0.0",
+  "description": "Synchronizes RiftOniX rules and skills from riftonix.io into global Claude Code directories on session start.",
+  "repository": "https://github.com/riftonix/riftonix.github.io"
+}
